@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flash Study – AI Flashcards</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&display=swap');
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #151b2e;
+      --bg-card: #1a2235;
+      --accent-primary: #ff6b9d;
+      --accent-secondary: #4ecdc4;
+      --accent-tertiary: #ffd93d;
+      --text-primary: #ffffff;
+      --text-secondary: #a8b2d1;
+      --text-muted: #6b7a99;
+      --border-color: #2a3550;
+      --success: #6ee7b7;
+      --shadow-glow: 0 0 40px rgba(255, 107, 157, 0.15);
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      right: -50%;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle, rgba(255, 107, 157, 0.08) 0%, transparent 70%);
+      pointer-events: none;
+      animation: float 20s ease-in-out infinite;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -50%;
+      left: -50%;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle, rgba(78, 205, 196, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      animation: float 25s ease-in-out infinite reverse;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(30px, 30px) rotate(5deg); }
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      text-align: center;
+      padding: 40px 0 30px;
+      animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.5rem;
+      font-weight: 400;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .tagline {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: 20px;
+      padding: 30px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: var(--accent-primary);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: 24px;
+      background: linear-gradient(180deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: 2px;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 15px;
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      resize: vertical;
+      transition: all 0.3s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      background: var(--bg-card);
+    }
+
+    .file-upload {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .file-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      background: var(--bg-secondary);
+      border: 2px dashed var(--border-color);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .file-label:hover {
+      border-color: var(--accent-primary);
+      background: var(--bg-card);
+      color: var(--accent-primary);
+    }
+
+    .file-label.has-file {
+      border-style: solid;
+      border-color: var(--accent-secondary);
+      background: rgba(78, 205, 196, 0.1);
+      color: var(--accent-secondary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent-primary), #ff8fb9);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 20px rgba(255, 107, 157, 0.3);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 30px rgba(255, 107, 157, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-secondary);
+      background: var(--bg-card);
+    }
+
+    .divider {
+      text-align: center;
+      margin: 20px 0;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      position: relative;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 35%;
+      height: 1px;
+      background: var(--border-color);
+    }
+
+    .divider::before { left: 0; }
+    .divider::after { right: 0; }
+
+    .loading {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      margin: 0 auto 20px;
+      border: 4px solid var(--border-color);
+      border-top-color: var(--accent-primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .flashcard-container {
+      perspective: 1000px;
+      margin-bottom: 30px;
+    }
+
+    .flashcard {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      cursor: pointer;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 20px;
+      padding: 40px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .flashcard-face.front {
+      background: linear-gradient(135deg, rgba(255, 107, 157, 0.1), rgba(78, 205, 196, 0.05));
+      border-color: var(--accent-primary);
+    }
+
+    .flashcard-face.back {
+      background: linear-gradient(135deg, rgba(78, 205, 196, 0.1), rgba(255, 211, 61, 0.05));
+      border-color: var(--accent-secondary);
+      transform: rotateY(180deg);
+    }
+
+    .card-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+      opacity: 0.7;
+    }
+
+    .front .card-label { color: var(--accent-primary); }
+    .back .card-label { color: var(--accent-secondary); }
+
+    .card-content {
+      font-size: 1.2rem;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+
+    .card-navigation {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 12px;
+      background: var(--bg-secondary);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent-primary);
+      background: var(--bg-card);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .card-counter {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .deck-grid {
+      display: grid;
+      gap: 15px;
+    }
+
+    .deck-item {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .deck-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--accent-primary), var(--accent-secondary));
+    }
+
+    .deck-item:hover {
+      border-color: var(--accent-primary);
+      transform: translateX(5px);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .deck-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .deck-meta {
+      display: flex;
+      gap: 15px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .deck-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .action-btn {
+      padding: 8px 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .action-btn.delete {
+      color: var(--accent-primary);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      opacity: 0.3;
+    }
+
+    .tab-navigation {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      background: var(--bg-secondary);
+      padding: 8px;
+      border-radius: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-primary);
+      color: white;
+      box-shadow: 0 2px 10px rgba(255, 107, 157, 0.3);
+    }
+
+    .success-message {
+      background: rgba(110, 231, 183, 0.1);
+      border: 2px solid var(--success);
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 20px;
+      color: var(--success);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 15px;
+      }
+
+      .logo {
+        font-size: 2rem;
+      }
+
+      .card {
+        padding: 20px;
+      }
+
+      .flashcard {
+        height: 250px;
+      }
+
+      .card-content {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 class="logo">⚡ Flash Study</h1>
+      <p class="tagline">AI-Powered Flashcard Generation</p>
+      <div style="background: linear-gradient(135deg, #ffd93d 0%, #ff6b9d 100%); padding: 12px 20px; border-radius: 8px; margin-top: 10px; text-align: center;">
+        <p style="margin: 0; color: #000; font-weight: 600; font-size: 14px;">
+          🎯 Demo Mode: Using sample flashcards • <a href="#" onclick="alert('To enable real AI generation:\n\n1. Deploy backend to Vercel\n2. Get Anthropic API key\n3. Update API endpoint in code\n\nSee VERCEL_DEPLOYMENT_GUIDE.md for instructions'); return false;" style="color: #000; text-decoration: underline;">Enable AI Generation</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- Main Menu View -->
+    <div id="mainView" class="view active">
+      <!-- Tabs removed - only Create functionality -->
+
+      <!-- Create Tab -->
+      <div id="createTab">
+        <div class="card">
+          <h2 class="section-title">Generate Flashcards</h2>
+          
+          <div class="input-group">
+            <label for="studyText">Paste Your Study Material</label>
+            <textarea 
+              id="studyText" 
+              placeholder="Enter notes, definitions, concepts, or any text you want to study..."></textarea>
+          </div>
+
+          <div class="divider">OR</div>
+
+          <div class="file-upload">
+            <input 
+              type="file" 
+              id="fileInput" 
+              class="file-input" 
+              accept=".pdf,.doc,.docx,.txt"
+              onchange="handleFileSelect(event)">
+            <label for="fileInput" class="file-label" id="fileLabel">
+              <span>📄</span>
+              <span id="fileLabelText">Upload PDF, DOC, or TXT</span>
+            </label>
+          </div>
+
+          <button class="btn" onclick="generateFlashcards()">
+            ✨ Generate Flashcards
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading View -->
+    <div id="loadingView" class="view">
+      <div class="card">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p style="color: var(--text-secondary); font-weight: 600;">Analyzing content and generating flashcards...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Study View -->
+    <div id="studyView" class="view">
+      <div class="card-counter">
+        <span id="cardCounter">Card 1 of 10</span>
+      </div>
+
+      <div class="flashcard-container">
+        <div class="flashcard" id="flashcard" onclick="flipCard()">
+          <div class="flashcard-face front">
+            <div class="card-label">Question</div>
+            <div class="card-content" id="questionText">Loading...</div>
+          </div>
+          <div class="flashcard-face back">
+            <div class="card-label">Answer</div>
+            <div class="card-content" id="answerText">Loading...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-navigation">
+        <button class="nav-btn" onclick="previousCard()">← Previous</button>
+        <button class="nav-btn" onclick="nextCard()">Next →</button>
+      </div>
+
+      <button class="btn btn-secondary" onclick="backToMain()">← Back to Menu</button>
+    </div>
+  </div>
+
+  <script>
+    let currentFlashcards = [];
+    let currentCardIndex = 0;
+    let currentFile = null;
+
+    // Tab switching removed - only Create view remains
+
+    function handleFileSelect(event) {
+      currentFile = event.target.files[0];
+      const label = document.getElementById('fileLabel');
+      const labelText = document.getElementById('fileLabelText');
+      
+      if (currentFile) {
+        label.classList.add('has-file');
+        labelText.textContent = `📎 ${currentFile.name}`;
+      } else {
+        label.classList.remove('has-file');
+        labelText.textContent = 'Upload PDF, DOC, or TXT';
+      }
+    }
+
+    async function generateFlashcards() {
+      const textContent = document.getElementById('studyText').value.trim();
+      
+      if (!textContent && !currentFile) {
+        alert('Please enter text or upload a file to generate flashcards.');
+        return;
+      }
+
+      let content = textContent;
+
+      // If file is uploaded, extract text from it
+      if (currentFile) {
+        try {
+          content = await extractTextFromFile(currentFile);
+          if (!content || content.trim().length === 0) {
+            alert('Could not extract text from the file. Please try a different file or paste text directly.');
+            return;
+          }
+        } catch (error) {
+          console.error('File extraction error:', error);
+          alert('Error reading file: ' + error.message + '\n\nPlease try pasting text directly instead.');
+          return;
+        }
+      }
+
+      // Show loading view
+      showView('loadingView');
+
+      try {
+        // Generate flashcards (demo mode)
+        console.log('Starting flashcard generation in demo mode...');
+        const flashcards = await generateFlashcardsFromAI(content);
+        
+        console.log('Flashcards received:', flashcards);
+        
+        if (flashcards && flashcards.length > 0) {
+          currentFlashcards = flashcards;
+          currentCardIndex = 0;
+          displayFlashcard();
+          showView('studyView');
+        } else {
+          console.error('No flashcards generated');
+          alert('Could not generate flashcards. Please try again.');
+          showView('mainView');
+        }
+      } catch (error) {
+        console.error('Error generating flashcards:', error);
+        alert('An error occurred while generating flashcards. Please try again.');
+        showView('mainView');
+      }
+    }
+    
+    async function extractTextFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        
+        reader.onload = async (e) => {
+          try {
+            const content = e.target.result;
+            
+            if (file.type === 'text/plain') {
+              resolve(content);
+            } else if (file.type === 'application/pdf') {
+              // For PDF, we'll send the base64 content to Claude
+              const base64Content = content.split(',')[1];
+              resolve(base64Content);
+            } else {
+              // For DOC/DOCX, treat as text (simplified approach)
+              resolve(content);
+            }
+          } catch (error) {
+            reject(error);
+          }
+        };
+        
+        reader.onerror = () => reject(new Error('Failed to read file'));
+        
+        if (file.type === 'application/pdf') {
+          reader.readAsDataURL(file);
+        } else {
+          reader.readAsText(file);
+        }
+      });
+    }
+
+    async function generateFlashcardsFromAI(content) {
+      console.log('=== GENERATING FLASHCARDS ===');
+      console.log('Content length:', content.length);
+      
+      // DEMO MODE: Generate sample flashcards
+      // To use real AI generation, deploy backend and update the API URL below
+      
+      try {
+        console.log('Using demo mode - generating sample flashcards...');
+        
+        // Simulate API delay
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        // Generate demo flashcards based on content keywords
+        const demoFlashcards = generateDemoFlashcards(content);
+        
+        console.log('Generated demo flashcards:', demoFlashcards.length, 'cards');
+        return demoFlashcards;
+        
+      } catch (error) {
+        console.error('!!! GENERATE FLASHCARDS ERROR !!!');
+        console.error('Error:', error.message);
+        throw error;
+      }
+    }
+    
+    function generateDemoFlashcards(content) {
+      // Generate contextual demo flashcards
+      const lowerContent = content.toLowerCase();
+      const contentLength = content.length;
+      
+      // Determine number of cards based on content length
+      const baseCards = 8;
+      const extraCards = Math.min(Math.floor(contentLength / 500), 7); // Add up to 7 more cards for long text
+      const totalCards = baseCards + extraCards; // 8-15 cards
+      
+      console.log(`Content length: ${contentLength} chars → Generating ${totalCards} cards`);
+      
+      // Check for specific topics
+      if (lowerContent.includes('photosynthesis') || lowerContent.includes('plant') || lowerContent.includes('chlorophyll')) {
+        const cards = [
+          { question: "What is photosynthesis?", answer: "The process by which plants use sunlight, water, and carbon dioxide to create oxygen and energy in the form of sugar." },
+          { question: "What do plants need for photosynthesis?", answer: "Sunlight, water (H2O), and carbon dioxide (CO2)." },
+          { question: "What are the products of photosynthesis?", answer: "Glucose (sugar) and oxygen (O2)." },
+          { question: "Where does photosynthesis occur in plant cells?", answer: "In chloroplasts, which contain chlorophyll." },
+          { question: "What is chlorophyll?", answer: "The green pigment in plants that absorbs light energy for photosynthesis." },
+          { question: "What is the chemical equation for photosynthesis?", answer: "6CO2 + 6H2O + light energy → C6H12O6 + 6O2" },
+          { question: "Why is photosynthesis important?", answer: "It produces oxygen for breathing and is the basis of most food chains on Earth." },
+          { question: "What colors of light do plants absorb?", answer: "Mainly blue and red light; they reflect green light, which is why they appear green." },
+          // Extra cards for longer content
+          { question: "What are the two stages of photosynthesis?", answer: "Light-dependent reactions (in thylakoids) and light-independent reactions or Calvin cycle (in stroma)." },
+          { question: "What is the role of stomata in photosynthesis?", answer: "Stomata are pores that allow CO2 to enter the leaf and O2 to exit." },
+          { question: "What factors affect the rate of photosynthesis?", answer: "Light intensity, CO2 concentration, temperature, and water availability." },
+          { question: "How do plants use the glucose produced?", answer: "For energy (cellular respiration), storage (starch), or building plant structures (cellulose)." },
+          { question: "What is cellular respiration?", answer: "The process where cells break down glucose to release energy, producing CO2 and H2O." },
+          { question: "Why do plants also perform cellular respiration?", answer: "Plants need energy for growth, reproduction, and maintaining cellular functions." },
+          { question: "What wavelengths of light are most effective?", answer: "Blue light (430-450 nm) and red light (640-680 nm) are absorbed most efficiently by chlorophyll." }
+        ];
+        return cards.slice(0, totalCards);
+      }
+      
+      if (lowerContent.includes('history') || lowerContent.includes('war') || lowerContent.includes('revolution')) {
+        const cards = [
+          { question: "What is a primary source?", answer: "A firsthand account or original document from the time period being studied." },
+          { question: "What is a secondary source?", answer: "An interpretation or analysis of primary sources, created after the event." },
+          { question: "Why is it important to study history?", answer: "To learn from past events, understand current issues, and make informed decisions about the future." },
+          { question: "What is historical context?", answer: "The social, political, economic, and cultural circumstances surrounding an event." },
+          { question: "What is historiography?", answer: "The study of how history has been written and interpreted over time." },
+          { question: "What is bias in historical sources?", answer: "A preference or prejudice that affects how events are recorded or interpreted." },
+          { question: "What is chronology?", answer: "The arrangement of events in the order they occurred." },
+          { question: "What is causation in history?", answer: "The relationship between events where one event leads to or causes another." },
+          // Extra cards for longer content
+          { question: "What is correlation vs. causation?", answer: "Correlation means events happen together; causation means one event causes another. Historians must distinguish between them." },
+          { question: "What is historical significance?", answer: "The importance and lasting impact of an event, person, or development in history." },
+          { question: "What are historical turning points?", answer: "Key moments that changed the course of history and led to significant developments." },
+          { question: "How do historians evaluate sources?", answer: "By examining origin, purpose, value, and limitations (OPVL) of each source." },
+          { question: "What is continuity and change?", answer: "Continuity refers to what stays the same over time; change refers to what transforms." },
+          { question: "What is historical perspective?", answer: "Understanding how people in the past viewed events differently based on their time, place, and culture." },
+          { question: "What are historical patterns?", answer: "Recurring themes, trends, or sequences of events that appear throughout history." }
+        ];
+        return cards.slice(0, totalCards);
+      }
+      
+      if (lowerContent.includes('math') || lowerContent.includes('equation') || lowerContent.includes('algebra')) {
+        const cards = [
+          { question: "What is an equation?", answer: "A mathematical statement that shows two expressions are equal, using an equals sign (=)." },
+          { question: "What is a variable in algebra?", answer: "A symbol (usually a letter) that represents an unknown or changeable value." },
+          { question: "What is the order of operations?", answer: "PEMDAS: Parentheses, Exponents, Multiplication/Division (left to right), Addition/Subtraction (left to right)." },
+          { question: "What is a coefficient?", answer: "The number multiplied by a variable in an algebraic term (e.g., in 3x, 3 is the coefficient)." },
+          { question: "What is solving an equation?", answer: "Finding the value(s) of the variable(s) that make the equation true." },
+          { question: "What is the distributive property?", answer: "a(b + c) = ab + ac - multiply each term inside parentheses by the factor outside." },
+          { question: "What are like terms?", answer: "Terms with the same variables raised to the same powers (e.g., 3x and 5x)." },
+          { question: "What is factoring?", answer: "Breaking down an expression into simpler expressions that multiply together to give the original." },
+          // Extra cards for longer content
+          { question: "What is a linear equation?", answer: "An equation with variables to the first power, forming a straight line when graphed (e.g., y = mx + b)." },
+          { question: "What is slope?", answer: "The rate of change in a linear relationship, calculated as rise over run (Δy/Δx)." },
+          { question: "What are exponents?", answer: "Notation showing how many times a number (base) is multiplied by itself (e.g., 2³ = 2 × 2 × 2 = 8)." },
+          { question: "What is the quadratic formula?", answer: "x = (-b ± √(b² - 4ac)) / 2a, used to solve equations in the form ax² + bx + c = 0." },
+          { question: "What is an inequality?", answer: "A mathematical statement comparing two expressions using <, >, ≤, or ≥ symbols." },
+          { question: "What is a function?", answer: "A relationship where each input has exactly one output, often written as f(x)." },
+          { question: "What is the commutative property?", answer: "Order doesn't matter: a + b = b + a and a × b = b × a." }
+        ];
+        return cards.slice(0, totalCards);
+      }
+      
+      // Default general flashcards (for any other content)
+      const cards = [
+        { question: "What is this demo mode?", answer: "This is Flash Study running in demo mode. The app generates sample flashcards to show how it works." },
+        { question: "How do I enable real AI generation?", answer: "Deploy the backend to Vercel or Netlify, get an Anthropic API key, and update the API endpoint in the code." },
+        { question: "What can I do with these demo cards?", answer: "You can flip them, navigate between them, and see how the study interface works." },
+        { question: "Does the flip animation work?", answer: "Yes! Click on any card to see the 3D flip animation in action." },
+        { question: "How do I navigate cards?", answer: "Use the Previous and Next buttons, or swipe on mobile devices." },
+        { question: "What formats can I upload?", answer: "In the full version with backend, you can upload PDF, DOC, DOCX, and TXT files." },
+        { question: "How many cards are generated?", answer: "The AI typically generates 10-15 flashcards focusing on the most important concepts." },
+        { question: "Is my data stored?", answer: "No! This version doesn't save any data. Each session is independent and private." },
+        { question: "Can I use this offline?", answer: "Once loaded, the app works offline. However, generating new cards requires an internet connection." },
+        { question: "How do I get the full version?", answer: "Follow the deployment guides (VERCEL_DEPLOYMENT_GUIDE.md) to set up the backend with real AI generation." },
+        // Extra cards for longer content
+        { question: "What makes good flashcards?", answer: "Clear questions, concise answers, focus on one concept per card, and use of active recall." },
+        { question: "What is spaced repetition?", answer: "A learning technique that reviews material at increasing intervals for better long-term retention." },
+        { question: "How often should I review flashcards?", answer: "Review after 1 day, 3 days, 1 week, 2 weeks, and 1 month for optimal retention." },
+        { question: "Can I edit the demo flashcards?", answer: "Demo cards are fixed. With the full AI version, you can generate custom cards from any content." },
+        { question: "What topics does the demo support?", answer: "Photosynthesis, history, math/algebra, and general app information based on keywords in your text." }
+      ];
+      return cards.slice(0, totalCards);
+    }
+
+    function displayFlashcard() {
+      if (currentFlashcards.length === 0) return;
+      
+      const card = currentFlashcards[currentCardIndex];
+      document.getElementById('questionText').textContent = card.question;
+      document.getElementById('answerText').textContent = card.answer;
+      document.getElementById('cardCounter').textContent = 
+        `Card ${currentCardIndex + 1} of ${currentFlashcards.length}`;
+      
+      // Reset flip state
+      document.getElementById('flashcard').classList.remove('flipped');
+    }
+
+    function flipCard() {
+      document.getElementById('flashcard').classList.toggle('flipped');
+    }
+
+    function nextCard() {
+      if (currentCardIndex < currentFlashcards.length - 1) {
+        currentCardIndex++;
+        displayFlashcard();
+      }
+    }
+
+    function previousCard() {
+      if (currentCardIndex > 0) {
+        currentCardIndex--;
+        displayFlashcard();
+      }
+    }
+
+    // Deck saving/loading functionality removed
+
+    function showView(viewId) {
+      document.querySelectorAll('.view').forEach(view => {
+        view.classList.remove('active');
+      });
+      document.getElementById(viewId).classList.add('active');
+    }
+
+    function backToMain() {
+      showView('mainView');
+      // Clear inputs
+      document.getElementById('studyText').value = '';
+      document.getElementById('fileInput').value = '';
+      currentFile = null;
+      document.getElementById('fileLabel').classList.remove('has-file');
+      document.getElementById('fileLabelText').textContent = 'Upload PDF, DOC, or TXT';
+    }
+  </script>
+</body>
+</html>
